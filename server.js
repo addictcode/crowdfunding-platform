@@ -1,32 +1,50 @@
 require('dotenv').config({ quiet: true });
 
 const express = require('express');
+const cors = require('cors');
 const campaignsRouter = require('./routes/campaigns.routes');
+const authRouter = require('./routes/auth');
+const { authenticate } = require('./middleware/auth');
+const { getProfile } = require('./controllers/auth.controller');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const { sequelize } = require('./models');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Разрешаем запросы из React-приложения, которое работает на другом порту
+app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json());
 
 app.get('/', (req, res) => {
   res.status(200).json({
     message: 'API краудфандинговой платформы с системой наград',
     endpoints: {
+      'POST /auth/register': 'регистрация',
+      'POST /auth/login': 'вход, выдаёт JWT',
+      'GET /profile': 'текущий пользователь (нужен токен)',
+      'GET /auth/users': 'список пользователей (только admin)',
       'GET /api/campaigns': 'список проектов (поддерживает ?category= и ?search=)',
       'GET /api/campaigns/:id': 'один проект по id',
-      'POST /api/campaigns': 'создать проект',
-      'PUT /api/campaigns/:id': 'обновить проект',
-      'DELETE /api/campaigns/:id': 'удалить проект'
+      'POST /api/campaigns': 'создать проект (нужен токен)',
+      'PUT /api/campaigns/:id': 'обновить проект (нужен токен)',
+      'DELETE /api/campaigns/:id': 'удалить проект (только admin)'
     }
   });
 });
 
+app.use('/auth', authRouter);
+app.get('/profile', authenticate, getProfile);
 app.use('/api/campaigns', campaignsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
+
+// Без секрета подписать и проверить токены невозможно, поэтому не стартуем вовсе
+if (!process.env.JWT_SECRET) {
+  console.error('Не задана переменная окружения JWT_SECRET');
+  process.exit(1);
+}
 
 sequelize.authenticate()
   .then(() => {

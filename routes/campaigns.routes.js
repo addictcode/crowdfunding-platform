@@ -8,13 +8,14 @@ const {
   updateCampaign,
   deleteCampaign
 } = require('../controllers/campaigns.controller');
+const { authenticate, isAdmin } = require('../middleware/auth');
 
 router.get('/', getAllCampaigns);
 router.get('/:id', getCampaignById);
 
-router.post('/', createCampaign);
-router.put('/:id', updateCampaign);
+router.post('/', authenticate, createCampaign);
+router.put('/:id', authenticate, updateCampaign);
 
-router.delete('/:id', deleteCampaign);
+router.delete('/:id', authenticate, isAdmin, deleteCampaign);
 
 module.exports = router;
