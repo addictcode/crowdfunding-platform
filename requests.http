@@ -1,0 +1,190 @@
+@baseUrl = http://localhost:3000
+
+# ================= ЛР3: аутентификация =================
+# Запросы с # @name запоминают ответ, токен берётся из него автоматически:
+# сначала выполни «Вход пользователя» и «Вход администратора», потом остальное.
+
+### Регистрация → ожидаем 201 (повторно с тем же email → 409)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "student@example.com",
+  "password": "Secret2026"
+}
+
+
+### Регистрация с некорректными данными → ожидаем 400
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "not-an-email",
+  "password": "123"
+}
+
+
+### Вход пользователя → ожидаем 200 и токен
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "dmitry.shaibakov@example.com",
+  "password": "Secret2026"
+}
+
+
+### Вход с неверным паролем → ожидаем 401
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "dmitry.shaibakov@example.com",
+  "password": "WrongPass1"
+}
+
+
+### Вход администратора → ожидаем 200 и токен с ролью admin
+# @name adminLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@crowdfunding.by",
+  "password": "Admin12345"
+}
+
+
+@token = {{login.response.body.token}}
+@adminToken = {{adminLogin.response.body.token}}
+
+
+### Профиль с токеном → ожидаем 200
+GET {{baseUrl}}/profile
+Authorization: Bearer {{token}}
+
+
+### Профиль без токена → ожидаем 401
+GET {{baseUrl}}/profile
+
+
+### Профиль с поддельным токеном → ожидаем 401
+GET {{baseUrl}}/profile
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MX0.fake
+
+
+### Список пользователей с ролью user → ожидаем 403
+GET {{baseUrl}}/auth/users
+Authorization: Bearer {{token}}
+
+
+### Список пользователей с ролью admin → ожидаем 200
+GET {{baseUrl}}/auth/users
+Authorization: Bearer {{adminToken}}
+
+
+# ================= ЛР1-ЛР2: проекты =================
+# Чтение открыто всем, создание и изменение требуют токена, удаление только для admin.
+
+### Приветствие / список эндпоинтов
+GET {{baseUrl}}/
+
+
+### GET — список всех проектов (из PostgreSQL, с вложенными rewards)
+GET {{baseUrl}}/api/campaigns
+
+
+### GET — список с фильтром по категории
+GET {{baseUrl}}/api/campaigns?category=tech
+
+
+### GET — один проект по id (существующий)
+GET {{baseUrl}}/api/campaigns/1
+
+
+### GET — несуществующий id → ожидаем 404
+GET {{baseUrl}}/api/campaigns/999
+
+
+### POST — создать проект вместе с наградами (nested create) → ожидаем 201
+POST {{baseUrl}}/api/campaigns
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Мой тестовый проект",
+  "description": "Проверка создания проекта через REST Client + Sequelize",
+  "category": "tech",
+  "creator": "Дмитрий",
+  "goalAmount": 150000,
+  "rewards": [
+    { "title": "Благодарность", "description": "Имя в титрах", "minAmount": 500 }
+  ]
+}
+
+
+### POST — без токена → ожидаем 401
+POST {{baseUrl}}/api/campaigns
+Content-Type: application/json
+
+{
+  "title": "Проект без токена",
+  "description": "Попытка без авторизации",
+  "goalAmount": 10000
+}
+
+
+### POST — невалидные данные (пустой title, нет goalAmount) → ожидаем 400
+POST {{baseUrl}}/api/campaigns
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": ""
+}
+
+
+### PUT — обновить существующий проект → ожидаем 200
+PUT {{baseUrl}}/api/campaigns/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Обновлённое название проекта",
+  "description": "Обновлённое описание",
+  "category": "games",
+  "goalAmount": 600000
+}
+
+
+### PUT — обновить несуществующий проект → ожидаем 404
+PUT {{baseUrl}}/api/campaigns/999
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Не важно",
+  "description": "Не важно",
+  "goalAmount": 1000
+}
+
+
+### DELETE — обычным пользователем → ожидаем 403
+DELETE {{baseUrl}}/api/campaigns/3
+Authorization: Bearer {{token}}
+
+
+### DELETE — администратором (награды удалятся каскадно) → ожидаем 200
+# Внимание: реально удаляет проект 3 из базы
+DELETE {{baseUrl}}/api/campaigns/3
+Authorization: Bearer {{adminToken}}
+
+
+### DELETE — удалить несуществующий проект → ожидаем 404
+DELETE {{baseUrl}}/api/campaigns/999
+Authorization: Bearer {{adminToken}}
+
+
+### GET — несуществующий маршрут целиком → ожидаем 404
+GET {{baseUrl}}/api/unknown
