@@ -1,0 +1,84 @@
+@baseUrl = http://localhost:3002
+
+### Список всех проектов
+# @name list
+GET {{baseUrl}}/api/campaigns
+
+@campaignId = {{list.response.body.data[0]._id}}
+
+### Массив tags содержит значение
+GET {{baseUrl}}/api/campaigns?tag=эко
+
+### Поиск по вложенному полю creator.city
+GET {{baseUrl}}/api/campaigns?city=Минск
+
+### Поиск по названию
+GET {{baseUrl}}/api/campaigns?search=игра
+
+### Статистика по категориям (агрегация)
+GET {{baseUrl}}/api/campaigns/stats
+
+### Один проект по ObjectId
+GET {{baseUrl}}/api/campaigns/{{campaignId}}
+
+### Некорректный ObjectId → 400
+GET {{baseUrl}}/api/campaigns/123
+
+### Создать проект вместе с наградой → 201
+# @name created
+POST {{baseUrl}}/api/campaigns
+Content-Type: application/json
+
+{
+  "title": "Комикс «Станция Полярная»",
+  "description": "Научно-фантастический комикс о полярной станции.",
+  "category": "art",
+  "creator": { "name": "Дмитрий Шайбаков", "city": "Минск" },
+  "goalAmount": 120000,
+  "tags": ["комиксы", "фантастика"],
+  "rewards": [{ "title": "Цифровой выпуск", "description": "PDF первого тома", "minAmount": 400 }]
+}
+
+@newId = {{created.response.body._id}}
+
+### Некорректные данные → 400 со списком ошибок
+POST {{baseUrl}}/api/campaigns
+Content-Type: application/json
+
+{ "title": "", "goalAmount": -5, "category": "music" }
+
+### Обновить проект → 200
+PUT {{baseUrl}}/api/campaigns/{{newId}}
+Content-Type: application/json
+
+{ "goalAmount": 150000, "tags": ["комиксы", "фантастика", "Беларусь"] }
+
+### Добавить награду во вложенный массив → 201
+# @name rewardAdded
+POST {{baseUrl}}/api/campaigns/{{newId}}/rewards
+Content-Type: application/json
+
+{ "title": "Печатный том с автографом", "description": "Книга и открытка", "minAmount": 2000 }
+
+@rewardId = {{rewardAdded.response.body.rewards[1]._id}}
+
+### Поддержать проект: $inc у элемента массива → 200
+POST {{baseUrl}}/api/campaigns/{{newId}}/rewards/{{rewardId}}/pledge
+Content-Type: application/json
+
+{ "amount": 2500 }
+
+### Взнос меньше минимального → 400
+POST {{baseUrl}}/api/campaigns/{{newId}}/rewards/{{rewardId}}/pledge
+Content-Type: application/json
+
+{ "amount": 100 }
+
+### Удалить награду из массива ($pull) → 200
+DELETE {{baseUrl}}/api/campaigns/{{newId}}/rewards/{{rewardId}}
+
+### Удалить проект → 200, в ответе удалённый документ
+DELETE {{baseUrl}}/api/campaigns/{{newId}}
+
+### Повторное удаление → 404
+DELETE {{baseUrl}}/api/campaigns/{{newId}}
