@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "migrate": "sequelize-cli db:migrate && sequelize-cli db:seed:all"
+    "migrate": "sequelize-cli db:migrate && sequelize-cli db:seed:all",
+    "test": "node --test tests/"
   },
   "keywords": [
     "crowdfunding",
@@ -22,6 +23,7 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.0",
     "pg-hstore": "^2.3.4",

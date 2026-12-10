@@ -3,3 +3,4 @@ node_modules/
 *.bak
 dist/
 .DS_Store
+.impeccable/

@@ -1,27 +1,15 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { User } = require('../models');
+const { validateCredentials } = require('../validators');
 
 const SALT_ROUNDS = 10;
-const PUBLIC_FIELDS = ['id', 'email', 'role', 'createdAt'];
-
-function validateCredentials(body) {
-  const errors = [];
-
-  if (!body.email || typeof body.email !== 'string' || !body.email.includes('@')) {
-    errors.push('Поле "email" обязательно и должно быть корректным адресом');
-  }
-  if (!body.password || typeof body.password !== 'string' || body.password.length < 8) {
-    errors.push('Поле "password" обязательно и должно содержать не менее 8 символов');
-  }
-
-  return errors;
-}
+const PUBLIC_FIELDS = ['id', 'email', 'name', 'role', 'createdAt'];
 
 // POST /auth/register
 async function register(req, res, next) {
   try {
-    const errors = validateCredentials(req.body);
+    const errors = validateCredentials(req.body, { withName: true });
     if (errors.length > 0) {
       return next({ status: 400, message: 'Некорректные данные для регистрации', details: errors });
     }
@@ -35,9 +23,9 @@ async function register(req, res, next) {
 
     const passwordHash = await bcrypt.hash(req.body.password, SALT_ROUNDS);
 
-    const user = await User.create({ email, passwordHash });
+    const user = await User.create({ email, name: req.body.name.trim(), passwordHash });
 
-    res.status(201).json({ id: user.id, email: user.email, role: user.role });
+    res.status(201).json({ id: user.id, email: user.email, name: user.name, role: user.role });
   } catch (err) {
     next(err);
   }
@@ -60,7 +48,7 @@ async function login(req, res, next) {
 
     const expiresIn = process.env.JWT_EXPIRES_IN || '1h';
     const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role },
+      { id: user.id, email: user.email, name: user.name, role: user.role },
       process.env.JWT_SECRET,
       { expiresIn }
     );
@@ -69,7 +57,7 @@ async function login(req, res, next) {
       token,
       tokenType: 'Bearer',
       expiresIn,
-      user: { id: user.id, email: user.email, role: user.role }
+      user: { id: user.id, email: user.email, name: user.name, role: user.role }
     });
   } catch (err) {
     next(err);

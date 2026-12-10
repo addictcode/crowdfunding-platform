@@ -6,7 +6,7 @@ function socketAuth(socket, next) {
 
   try {
     const user = jwt.verify(token, process.env.JWT_SECRET);
-    socket.data.user = { id: user.id, email: user.email, name: user.email.split('@')[0], role: user.role };
+    socket.data.user = { id: user.id, email: user.email, name: user.name || user.email.split('@')[0], role: user.role };
     next();
   } catch {
     next(new Error('Недействительный токен'));

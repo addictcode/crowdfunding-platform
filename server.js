@@ -2,7 +2,10 @@ require('dotenv').config({ quiet: true });
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const campaignsRouter = require('./routes/campaigns.routes');
+const rewardsRouter = require('./routes/rewards.routes');
+const pledgesRouter = require('./routes/pledges.routes');
 const authRouter = require('./routes/auth');
 const { authenticate } = require('./middleware/auth');
 const { getProfile } = require('./controllers/auth.controller');
@@ -14,21 +17,23 @@ const PORT = process.env.PORT || 3000;
 
 // Разрешаем запросы из React-приложения, которое работает на другом порту
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
-app.use(express.json());
+app.use(helmet());
+app.use(express.json({ limit: '100kb' }));
 
 app.get('/', (req, res) => {
   res.status(200).json({
     message: 'API краудфандинговой платформы с системой наград',
     endpoints: {
-      'POST /auth/register': 'регистрация',
-      'POST /auth/login': 'вход, выдаёт JWT',
-      'GET /profile': 'текущий пользователь (нужен токен)',
-      'GET /auth/users': 'список пользователей (только admin)',
-      'GET /api/campaigns': 'список проектов (поддерживает ?category= и ?search=)',
-      'GET /api/campaigns/:id': 'один проект по id',
-      'POST /api/campaigns': 'создать проект (нужен токен)',
-      'PUT /api/campaigns/:id': 'обновить проект (нужен токен)',
-      'DELETE /api/campaigns/:id': 'удалить проект (только admin)'
+      'POST /auth/register, /auth/login': 'регистрация и вход, выдаёт JWT',
+      'GET /auth/profile': 'текущий пользователь',
+      'GET /auth/users': 'пользователи (admin)',
+      'GET /api/campaigns, /api/campaigns/:id': 'каталог и карточка проекта',
+      'POST, PUT, DELETE /api/campaigns[/:id]': 'проекты (автор или admin)',
+      'GET, POST /api/campaigns/:id/rewards': 'награды проекта',
+      'PUT, DELETE /api/rewards/:id': 'изменение и удаление награды',
+      'GET, POST /api/campaigns/:id/pledges': 'спонсоры проекта и новая поддержка',
+      'GET /api/pledges': 'мои поддержки (?all=true для admin)',
+      'PUT, DELETE /api/pledges/:id': 'изменение и отмена поддержки'
     }
   });
 });
@@ -45,6 +50,8 @@ app.get('/health', async (req, res) => {
 app.use('/auth', authRouter);
 app.get('/profile', authenticate, getProfile);
 app.use('/api/campaigns', campaignsRouter);
+app.use('/api/rewards', rewardsRouter);
+app.use('/api/pledges', pledgesRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -188,3 +188,23 @@ Authorization: Bearer {{adminToken}}
 
 ### GET — несуществующий маршрут целиком → ожидаем 404
 GET {{baseUrl}}/api/unknown
+
+
+### --- Курсовая: награды и поддержки ---
+### Вход спонсора
+# @name backer
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "backer@crowdfunding.by", "password": "Backer12345" }
+
+### Поддержать проект с наградой
+POST {{baseUrl}}/api/campaigns/1/pledges
+Authorization: Bearer {{backer.response.body.token}}
+Content-Type: application/json
+
+{ "amount": 2500, "rewardId": 2, "comment": "Жду игру" }
+
+### Мои поддержки
+GET {{baseUrl}}/api/pledges
+Authorization: Bearer {{backer.response.body.token}}

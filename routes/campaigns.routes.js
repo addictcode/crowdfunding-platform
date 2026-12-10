@@ -1,21 +1,21 @@
 const express = require('express');
+const campaigns = require('../controllers/campaigns.controller');
+const rewards = require('../controllers/rewards.controller');
+const pledges = require('../controllers/pledges.controller');
+const { authenticate } = require('../middleware/auth');
+
 const router = express.Router();
 
-const {
-  getAllCampaigns,
-  getCampaignById,
-  createCampaign,
-  updateCampaign,
-  deleteCampaign
-} = require('../controllers/campaigns.controller');
-const { authenticate, isAdmin } = require('../middleware/auth');
+router.get('/', campaigns.getAllCampaigns);
+router.get('/:id', campaigns.getCampaignById);
+router.post('/', authenticate, campaigns.createCampaign);
+router.put('/:id', authenticate, campaigns.updateCampaign);
+router.delete('/:id', authenticate, campaigns.deleteCampaign);
 
-router.get('/', getAllCampaigns);
-router.get('/:id', getCampaignById);
+router.get('/:campaignId/rewards', rewards.getRewards);
+router.post('/:campaignId/rewards', authenticate, rewards.createReward);
 
-router.post('/', authenticate, createCampaign);
-router.put('/:id', authenticate, updateCampaign);
-
-router.delete('/:id', authenticate, isAdmin, deleteCampaign);
+router.get('/:campaignId/pledges', authenticate, pledges.getCampaignPledges);
+router.post('/:campaignId/pledges', authenticate, pledges.createPledge);
 
 module.exports = router;

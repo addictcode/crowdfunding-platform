@@ -9,7 +9,7 @@ const STATUS = {
 
 const time = (date) => new Date(date).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
-export default function CampaignChat({ campaign, user, chat, onClose }) {
+export default function CampaignChat({ campaign, user, chat, onClose, inline = false }) {
   const [text, setText] = useState('');
   const [privateTo, setPrivateTo] = useState(null);
   const [sending, setSending] = useState(false);
@@ -48,13 +48,13 @@ export default function CampaignChat({ campaign, user, chat, onClose }) {
   const isOnline = chat.status === 'connected';
 
   return (
-    <aside className="chat card">
+    <aside className={`chat card${inline ? ' inline' : ''}`}>
       <div className="chat-head">
         <div>
-          <h2>Обсуждение проекта</h2>
-          <p className="sub">{campaign.title}</p>
+          <h2>{inline ? 'Обсуждение' : 'Обсуждение проекта'}</h2>
+          <p className="sub">{inline ? 'Вопросы автору и спонсорам в реальном времени' : campaign.title}</p>
         </div>
-        <button onClick={onClose} aria-label="Закрыть обсуждение">×</button>
+        {onClose && <button onClick={onClose} aria-label="Закрыть обсуждение">×</button>}
       </div>
 
       <div className="chat-meta">

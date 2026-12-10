@@ -9,6 +9,8 @@ module.exports = (sequelize, DataTypes) => {
         as: 'rewards',
         onDelete: 'CASCADE'
       });
+      Campaign.hasMany(models.Pledge, { foreignKey: 'campaignId', as: 'pledges', onDelete: 'CASCADE' });
+      Campaign.belongsTo(models.User, { foreignKey: 'ownerId', as: 'owner' });
     }
   }
   Campaign.init({
@@ -44,7 +46,12 @@ module.exports = (sequelize, DataTypes) => {
     },
     status: {
       type: DataTypes.STRING,
-      defaultValue: 'active'
+      defaultValue: 'active',
+      validate: { isIn: { args: [['active', 'funded', 'closed']], msg: 'Статус должен быть active, funded или closed' } }
+    },
+    ownerId: {
+      type: DataTypes.INTEGER,
+      allowNull: true
     }
   }, {
     sequelize,
