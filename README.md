@@ -183,3 +183,38 @@ cd client && npm install && npm run dev
 `client/.env`: `VITE_API_URL=http://localhost:3000`, `VITE_CHAT_URL=http://localhost:3002`.
 
 Проверка: открыть http://localhost:5173 в двух окнах (одно обычное, второе в режиме инкогнито), войти разными пользователями, нажать «Обсуждение» у одного проекта.
+
+## ЛР №8: запуск в Docker
+
+Всё приложение поднимается одной командой: пять контейнеров в двух сетях.
+
+| Сервис | Образ | Что делает | Порт на хосте |
+|---|---|---|---|
+| `frontend` | `client/Dockerfile` (node → nginx, многоэтапная сборка) | отдаёт React, проксирует `/api`, `/auth`, `/socket.io` | 80 |
+| `backend` | `Dockerfile` | API на PostgreSQL, при старте миграции и сиды | 3000 |
+| `chat` | `mongo/Dockerfile` | Socket.IO и история сообщений | только внутри |
+| `db` | `postgres:16-alpine` | PostgreSQL, том `pgdata` | только внутри |
+| `mongo` | `mongo:7` | MongoDB, том `mongodata` | только внутри |
+
+Сеть `internal` помечена `internal: true`: базы недоступны снаружи и сами не выходят в интернет. Наружу смотрят только `frontend` и `backend` через сеть `public`.
+
+Дополнительно: переменные из `.env`, эндпоинт `/health` и healthcheck у всех сервисов, `depends_on` с `condition: service_healthy`, reverse-proxy на nginx, изоляция сетей.
+
+### Запуск
+
+```bash
+cp .env.example .env        # задать JWT_SECRET, POSTGRES_PASSWORD, MONGO_PASSWORD
+docker compose up --build   # или docker-compose up --build
+```
+
+Открыть http://localhost. Вход: `admin@crowdfunding.by` / `Admin12345` (создаётся сидом). Проверка API: http://localhost:3000/health.
+
+```bash
+docker compose ps                 # состояние и healthcheck
+docker compose logs -f backend    # логи
+docker compose exec db psql -U crowdfunding   # консоль PostgreSQL
+docker compose down               # остановить, данные остаются в томах
+docker compose down -v            # остановить и удалить данные
+```
+
+Образы берутся через зеркало `mirror.gcr.io` (Docker Hub из РБ может быть недоступен), поэтому в `FROM` и `image:` указан полный адрес `mirror.gcr.io/library/...`. Порт 5000 из методички на macOS занят AirPlay, поэтому backend опубликован на 3000.

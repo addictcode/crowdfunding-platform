@@ -33,6 +33,15 @@ app.get('/', (req, res) => {
   });
 });
 
+app.get('/health', async (req, res) => {
+  try {
+    await sequelize.authenticate();
+    res.json({ status: 'ok', db: 'up' });
+  } catch {
+    res.status(503).json({ status: 'error', db: 'down' });
+  }
+});
+
 app.use('/auth', authRouter);
 app.get('/profile', authenticate, getProfile);
 app.use('/api/campaigns', campaignsRouter);

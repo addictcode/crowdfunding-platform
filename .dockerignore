@@ -1,0 +1,12 @@
+node_modules
+client
+mongo
+.env
+.env.*
+.git
+.neon
+neon.ts
+requests.http
+*.md
+Dockerfile
+docker-compose.yml

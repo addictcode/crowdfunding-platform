@@ -3,6 +3,7 @@ require('dotenv').config({ quiet: true });
 const http = require('http');
 const express = require('express');
 const cors = require('cors');
+const mongoose = require('mongoose');
 const connectDB = require('./db');
 const campaignsRouter = require('./routes/campaigns.routes');
 const messagesRouter = require('./routes/messages.routes');
@@ -33,6 +34,11 @@ app.get('/', (req, res) => {
     },
     socket: 'Socket.IO на этом же порту, нужен JWT в handshake.auth.token'
   });
+});
+
+app.get('/health', (req, res) => {
+  const isUp = mongoose.connection.readyState === 1;
+  res.status(isUp ? 200 : 503).json({ status: isUp ? 'ok' : 'error', db: isUp ? 'up' : 'down' });
 });
 
 app.use('/api/campaigns', campaignsRouter);
