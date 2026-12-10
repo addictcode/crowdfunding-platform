@@ -149,3 +149,37 @@ curl -i -X POST http://localhost:3000/api/campaigns \
 - Аутентификация и авторизация на основе JWT.
 - Отдельные эндпоинты для наград (rewards) и вкладов спонсоров (pledges).
 - Интеграция с React-фронтендом из 1 части курса.
+
+## ЛР №7: обсуждение проектов в реальном времени (Socket.IO)
+
+Socket.IO-сервер работает в каталоге `mongo/` на том же порту, что и API на MongoDB (3002): сообщения хранятся в коллекции `messages`. Подключаться могут только вошедшие пользователи: клиент передаёт JWT основного сервера в `handshake.auth.token`, поэтому в `mongo/.env` нужен тот же `JWT_SECRET`, что и в корневом `.env`.
+
+| Файл | Что делает |
+|---|---|
+| `mongo/socket/index.js` | создаёт `Server` поверх http-сервера, CORS, лимит размера пакета |
+| `mongo/socket/auth.js` | middleware `io.use`: проверка JWT при подключении |
+| `mongo/socket/chat.js` | события `join`, `leave`, `chat message`, `typing`, `private message`, `disconnect` |
+| `mongo/models/Message.js` | схема сообщения (проект, автор, текст, время) |
+| `mongo/routes/messages.routes.js` | `GET /api/messages/:campaignId`: история обсуждения |
+| `client/src/socket.js` | клиент `socket.io-client`, токен из localStorage |
+| `client/src/hooks/useChat.js` | подписки на события, подтверждения, «печатает» |
+| `client/src/components/CampaignChat.jsx` | панель обсуждения проекта |
+
+Функции: комната на каждый проект (`campaign:<id>`), история последних 50 сообщений из MongoDB, уведомления о подключении и отключении, список участников комнаты, «печатает...», личные сообщения по `socket.id`, подтверждение получения (acknowledgement), ограничение 500 символов и 5 сообщений за 5 секунд, автоматическое переподключение.
+
+### Запуск
+
+```bash
+# 1. основной сервер (PostgreSQL, вход и JWT), порт 3000
+npm run dev
+
+# 2. MongoDB API + Socket.IO, порт 3002
+cd mongo && npm install && npm run dev
+
+# 3. клиент, порт 5173
+cd client && npm install && npm run dev
+```
+
+`client/.env`: `VITE_API_URL=http://localhost:3000`, `VITE_CHAT_URL=http://localhost:3002`.
+
+Проверка: открыть http://localhost:5173 в двух окнах (одно обычное, второе в режиме инкогнито), войти разными пользователями, нажать «Обсуждение» у одного проекта.

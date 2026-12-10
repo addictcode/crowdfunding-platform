@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export default function Notice({ text, onClose }) {
+export default function Notice({ text, onClose, kind }) {
   useEffect(() => {
     if (!text) return;
     const timer = setTimeout(onClose, 6000);
@@ -9,7 +9,7 @@ export default function Notice({ text, onClose }) {
 
   if (!text) return null;
   return (
-    <div className="notice" role="alert">
+    <div className={`notice${kind ? ` ${kind}` : ''}`} role={kind ? 'status' : 'alert'}>
       <span>{text}</span>
       <button onClick={onClose} aria-label="Закрыть">×</button>
     </div>

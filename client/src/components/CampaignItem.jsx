@@ -1,6 +1,6 @@
 import { CATEGORIES } from '../data/categories';
 
-export default function CampaignItem({ campaign, canEdit, canDelete, onEdit, onDelete }) {
+export default function CampaignItem({ campaign, canEdit, canDelete, onEdit, onDelete, onChat }) {
   const percent = Math.min(100, Math.round((campaign.currentAmount / campaign.goalAmount) * 100));
   const funded = campaign.currentAmount >= campaign.goalAmount;
 
@@ -20,8 +20,9 @@ export default function CampaignItem({ campaign, canEdit, canDelete, onEdit, onD
         <b>{campaign.currentAmount.toLocaleString('ru-RU')}</b> из {campaign.goalAmount.toLocaleString('ru-RU')} BYN
         <span>{percent}%</span>
       </p>
-      {(canEdit || canDelete) && (
+      {(canEdit || canDelete || onChat) && (
         <div className="actions">
+          {onChat && !campaign.pending && <button onClick={() => onChat(campaign)}>Обсуждение</button>}
           {canEdit && <button onClick={() => onEdit(campaign)} disabled={campaign.pending}>Изменить</button>}
           {canDelete && (
             <button className="danger" onClick={() => onDelete(campaign.id)} disabled={campaign.pending}>Удалить</button>

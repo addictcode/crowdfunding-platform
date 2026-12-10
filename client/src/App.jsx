@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useCampaigns } from './hooks/useCampaigns';
+import { useChat } from './hooks/useChat';
+import CampaignChat from './components/CampaignChat';
 import CampaignForm from './components/CampaignForm';
 import CampaignItem from './components/CampaignItem';
 import Filters from './components/Filters';
@@ -20,12 +22,14 @@ function readUser() {
 export default function App() {
   const [user, setUser] = useState(readUser);
   const [editing, setEditing] = useState(null);
+  const [chatCampaign, setChatCampaign] = useState(null);
   const [filters, setFilters] = useState({ search: '', category: 'all', status: 'all', sort: 'newest' });
 
   const {
     campaigns, isLoading, error, notice, hasData, reload, add, update, remove, clearNotice
   } = useCampaigns({ search: filters.search, category: filters.category });
 
+  const chat = useChat(user, chatCampaign?.id);
   const isSyncing = campaigns.some((c) => c.pending);
 
   useEffect(() => {
@@ -46,6 +50,7 @@ export default function App() {
     localStorage.removeItem('user');
     setUser(null);
     setEditing(null);
+    setChatCampaign(null);
   }
 
   const visible = useMemo(() => {
@@ -83,7 +88,7 @@ export default function App() {
   }
 
   return (
-    <main className="page">
+    <main className={`page${user && chatCampaign ? ' with-chat' : ''}`}>
       <header className="top">
         <div>
           <h1>Краудфандинговая платформа</h1>
@@ -92,6 +97,7 @@ export default function App() {
         <div className="status-area">
           {isSyncing && <span className="saved sync">Сохранение на сервере...</span>}
           {isLoading && <span className="saved sync">Обновление...</span>}
+          {user && chat.status === 'connected' && <span className="online">В сети: {chat.online}</span>}
           {user && (
             <span className="user">
               {user.email} · {user.role === 'admin' ? 'администратор' : 'пользователь'}
@@ -102,6 +108,7 @@ export default function App() {
       </header>
 
       <Notice text={notice} onClose={clearNotice} />
+      {!notice && <Notice text={chat.presence} onClose={chat.clearPresence} kind="info" />}
 
       {error && (
         <div className="card failure inline">
@@ -138,10 +145,21 @@ export default function App() {
                 canDelete={user?.role === 'admin'}
                 onEdit={setEditing}
                 onDelete={remove}
+                onChat={user ? setChatCampaign : null}
               />
             ))}
           </ul>
         )}
+
+      {user && chatCampaign && (
+        <CampaignChat
+          key={chatCampaign.id}
+          campaign={chatCampaign}
+          user={user}
+          chat={chat}
+          onClose={() => setChatCampaign(null)}
+        />
+      )}
     </main>
   );
 }

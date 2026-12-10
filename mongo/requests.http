@@ -82,3 +82,9 @@ DELETE {{baseUrl}}/api/campaigns/{{newId}}
 
 ### Повторное удаление → 404
 DELETE {{baseUrl}}/api/campaigns/{{newId}}
+
+### История обсуждения проекта (сообщения сохраняет Socket.IO-сервер) → 200
+GET {{baseUrl}}/api/messages/1
+
+### Некорректный id проекта → 400
+GET {{baseUrl}}/api/messages/abc
